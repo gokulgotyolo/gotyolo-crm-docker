@@ -1,0 +1,38 @@
+services:
+  mariadb:
+    image: ${MARIADB_IMAGE:-docker.io/mariadb:11.8}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --skip-innodb-read-only-compressed # Temporary fix for MariaDB 10.6
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-123}
+      MARIADB_AUTO_UPGRADE: 1
+    volumes:
+      - mariadb-data:/var/lib/mysql
+
+  redis-cache:
+    image: ${REDIS_IMAGE:-docker.io/redis:alpine}
+
+  redis-queue:
+    image: ${REDIS_IMAGE:-docker.io/redis:alpine}
+
+  frappe:
+    image: ${FRAPPE_BENCH_IMAGE:-docker.io/frappe/bench:latest}
+    command: sleep infinity
+    environment:
+      - SHELL=/bin/bash
+    volumes:
+      - ${WORKSPACE_MOUNT:-..}:/workspace:z,cached
+      # Enable if you require git cloning over SSH
+      # - ${HOME}/.ssh:/home/frappe/.ssh:ro
+    # Keep this at an always-existing path so Docker doesn't auto-create
+    # `/workspace/${DEV_DIR}` as root on the bind mount (which breaks `bench init`).
+    working_dir: /workspace
+    ports:
+      - 8000-8005:8000-8005
+      - 9000-9005:9000-9005
+
+volumes:
+  mariadb-data:
